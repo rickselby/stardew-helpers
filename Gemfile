@@ -42,12 +42,12 @@ group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", "~> 1.11", platforms: %i[mri windows]
   gem "rspec-rails", "~> 8.1"
-  gem "rubocop-rickselby", "~> 0.79", require: false
+  gem "rubocop-rickselby", "~> 0.80", require: false
 end
 
 group :development do
   gem "bundler-audit", "~> 0.9"
-  gem "lefthook", "~> 2.2"
+  gem "lefthook", "~> 2.3"
   gem "web-console", "~> 4.3"
 end
 
