@@ -1,0 +1,107 @@
+# .github/workflows/bundler-audit.yml
+#
+# Audits gems with bundler-audit; if vulnerabilities are found, conservatively
+# updates only the affected gems and opens/updates a Pull Request with the
+# changed Gemfile.lock.
+#
+# Uses the built-in GITHUB_TOKEN, so there's nothing to rotate. Enable
+# "Allow GitHub Actions to create and approve pull requests" under
+# Settings > Actions > General. CI on these PRs waits for someone with write
+# access to click "Approve workflows to run".
+
+name: bundler-audit update
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: bundler-audit-update
+
+jobs:
+  bundler-audit-update:
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: bundler-audit-autoupdate
+      BASE: ${{ github.event.repository.default_branch }}
+      GH_TOKEN: ${{ github.token }}
+      GIT_LFS_SKIP_SMUDGE: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - uses: ruby/setup-ruby@v1 # reads .ruby-version
+        with:
+          bundler-cache: true # installs and caches gems
+
+      - name: Audit, update and open PR
+        run: |
+          bundle exec bundle-audit update
+
+          if bundle exec bundle-audit check > audit.txt 2>&1; then
+            cat audit.txt
+            echo "No vulnerabilities found, nothing to do."
+            exit 0
+          fi
+          cat audit.txt
+
+          GEMS=$(awk '/^Name:/ {print $2}' audit.txt | sort -u)
+          if [ -z "$GEMS" ]; then
+            echo "::error::Audit failed but listed no gems."
+            exit 1
+          fi
+          echo "Vulnerable gems:" $GEMS
+
+          # bundler-cache freezes the lockfile; unfreeze it before updating.
+          bundle config set --local deployment false
+          bundle config set --local frozen false
+          bundle update --conservative $GEMS
+
+          if ! bundle exec bundle-audit check; then
+            echo "::warning::Some advisories remain after the conservative update."
+          fi
+
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "bundler-audit bot"
+          git checkout -b "$BRANCH"
+          git add Gemfile.lock
+          if git diff --cached --quiet; then
+            echo "Gemfile.lock unchanged after update, nothing to push."
+            exit 0
+          fi
+
+          open_pr=$(gh pr list --head "$BRANCH" --base "$BASE" --state open \
+            --json number --jq '.[0].number // empty')
+
+          # Don't churn an open PR that already has this Gemfile.lock.
+          up_to_date=false
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            git fetch --quiet origin "$BRANCH"
+            if git show FETCH_HEAD:Gemfile.lock 2>/dev/null | diff -q - Gemfile.lock >/dev/null; then
+              up_to_date=true
+            fi
+          fi
+          if $up_to_date && [ -n "$open_pr" ]; then
+            echo "PR #$open_pr is already up to date."
+            exit 0
+          fi
+
+          if ! $up_to_date; then
+            git commit -m "Update gems flagged by bundler-audit"
+            git push -f origin "HEAD:refs/heads/$BRANCH"
+          fi
+
+          if [ -z "$open_pr" ]; then
+            gh pr create --head "$BRANCH" --base "$BASE" \
+              --title "Security: update gems flagged by bundler-audit" \
+              --body "Automated update of gems with known advisories. See the job log for the affected gems."
+          fi
+
+          gh pr merge "$BRANCH" --auto --squash ||
+            echo "::warning::Could not enable auto-merge."
