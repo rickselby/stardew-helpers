@@ -40,7 +40,7 @@ gem "thruster", "~> 0.1.29"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
-  gem "debug", "~> 1.11", platforms: %i[mri windows]
+  gem "debug", "~> 1.13", platforms: %i[mri windows]
   gem "rspec-rails", "~> 8.1"
   gem "rubocop-rickselby", "~> 0.80", require: false
 end
@@ -53,5 +53,5 @@ end
 
 group :test do
   gem "capybara", "~> 3.40"
-  gem "selenium-webdriver", "~> 4.54"
+  gem "selenium-webdriver", "~> 4.55"
 end
