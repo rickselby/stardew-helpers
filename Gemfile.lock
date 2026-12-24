@@ -112,7 +112,7 @@ GEM
       railties (>= 6.0.0)
       sass-embedded (~> 1.63)
     date (3.6.0)
-    debug (1.13.1)
+    debug (1.13.2)
       irb (~> 1.17)
       reline (>= 0.3.8)
     diff-lcs (1.6.2)
@@ -515,7 +515,7 @@ CHECKSUMS
   crass (1.0.10) sha256=2265b74cc2ed5ebce23a0253fc51041ed37049bd48ad9669d330fd1b036306f1
   dartsass-rails (0.5.1) sha256=f19510fb1b29c76c1739a06954d615f1d20ad653b6fc668dd7c68542bb303a1a
   date (3.6.0) sha256=18ac945c4e24ebd93534f8eab8c2fd8c5604b3e977105b3798d62a1e8d27b580
-  debug (1.13.1) sha256=b76782b58c9d715c71df98c9b27a94d5151d3a4e2c7ce933e6b2a8718a0461a9
+  debug (1.13.2) sha256=6f55c806b0aec498cd021c177906c0f59ce974a3654715d27139a0572eea166b
   diff-lcs (1.6.2) sha256=9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962
   drb (2.2.3) sha256=0b00d6fdb50995fe4a45dea13663493c841112e4068656854646f418fda13373
   erb (6.1.0) sha256=23b3069b7da84f36519eb4a18f40bb8e79b98efa9afacdaaf19e39eff350037b
